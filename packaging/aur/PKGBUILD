@@ -42,7 +42,7 @@ Exec=/usr/bin/pdo-viewer %f
 Icon=application-x-executable
 Terminal=false
 Categories=Graphics;3DGraphics;
-MimeType=application/x-pdo;
+MimeType=application/x-pdo;application/x-wine-extension-pdo;
 EOF
 
   # 让 Electron 运行时、启动器可执行

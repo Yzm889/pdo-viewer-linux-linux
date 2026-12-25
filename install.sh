@@ -19,7 +19,7 @@ Exec=$DEST/PDO-Viewer %f
 Icon=application-x-executable
 Terminal=false
 Categories=Graphics;3DGraphics;
-MimeType=application/x-pdo;
+MimeType=application/x-pdo;application/x-wine-extension-pdo;
 DESK
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 echo "安装完成！命令行：pdo-viewer [文件.pdo]"
