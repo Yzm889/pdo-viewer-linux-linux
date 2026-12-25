@@ -102,6 +102,7 @@ pattern.onPairHover = (p) => {
     return;
   }
   info2d.textContent = `3D 边 v${p.v1}-v${p.v2}  面 ${p.face1} ↔ 面 ${p.face2}`;
+  pattern.highlightPiece(null);   // 清掉之前的纸片高亮，避免两边状态打架
   if (!currentGeom) return;
   const pi = p.part !== undefined ? p.part : findPartOfFace(p.face1);
   if (pi >= 0 && pi < currentGeom.parts.length) {
@@ -132,6 +133,7 @@ pattern.onFoldHover = (f) => {
   }
   const kindName = f.kind === 'mountain' ? '山折' : (f.kind === 'valley' ? '谷折' : '折线');
   info2d.textContent = `${kindName} · 面 ${f.face1} ↔ 面 ${f.face2}`;
+  pattern.highlightPiece(null);
   viewer.highlightFold(f.part, f.v1, f.v2, f.face1, f.face2);
 };
 
@@ -142,6 +144,8 @@ pattern.onPieceClick = (piece) => {
     pattern.highlightPiece(null);
     return;
   }
+  // 清掉悬停高亮（避免残留）
+  pattern.clearHover();
   // 2D 高亮该纸片
   pattern.highlightPiece(piece);
   // 3D 高亮该纸片的所有面
@@ -182,6 +186,7 @@ async function openFromUrl(url) {
     const nv = geom.parts.reduce((s, p) => s + p.A.length, 0);
     const nf = geom.parts.reduce((s, p) => s + p.faces.length, 0);
     info2d.textContent = `${nv} 顶点 · ${nf} 面 · ${pattern.pairs.length} 处对接边`;
+    applyLayerToggles();
   } catch (e) {
     console.error('openFromUrl', e);
     info2d.textContent = '加载失败: ' + e.message;

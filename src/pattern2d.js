@@ -421,6 +421,14 @@ export class PatternView {
     this._drawHover(best.p);
   }
 
+  /** 清掉所有悬停高亮状态（点击纸片时用） */
+  clearHover() {
+    this.hoverPair = null;
+    this.hoverFold = null;
+    if (this.gHL) this.gHL.innerHTML = '';
+    if (this.gLink) this.gLink.innerHTML = '';
+  }
+
   /** 折线悬停：高亮这条折线（世界坐标，用 gHL） */
   _drawFoldHover(f) {
     this.gHL.innerHTML = '';
