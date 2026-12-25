@@ -1,0 +1,4 @@
+node_modules/
+*.pdo
+*.log
+.DS_Store

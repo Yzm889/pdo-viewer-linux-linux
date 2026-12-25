@@ -1,0 +1,8 @@
+{
+  "name": "pdo-viewer-linux",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source Pepakura .pdo viewer for Linux",
+  "license": "MIT",
+  "type": "module"
+}

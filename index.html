@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDO Viewer — 纸艺大师开源版 (Linux)</title>
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+<script>
+window.addEventListener('error', (e) => {
+  const d = document.createElement('pre');
+  d.style.cssText = 'position:fixed;top:60px;left:10px;color:#f66;background:#000;padding:10px;z-index:999;max-width:90%;white-space:pre-wrap;font-size:12px';
+  d.textContent = 'ERROR: ' + (e.message || e.error) + '\n' + (e.filename||'') + ':' + (e.lineno||'');
+  document.body.appendChild(d);
+}, true);
+window.addEventListener('unhandledrejection', (e) => {
+  const d = document.createElement('pre');
+  d.style.cssText = 'position:fixed;top:120px;left:10px;color:#ff0;background:#000;padding:10px;z-index:999;max-width:90%;white-space:pre-wrap;font-size:12px';
+  d.textContent = 'REJECT: ' + (e.reason && (e.reason.message||e.reason));
+  document.body.appendChild(d);
+});
+</script>
+</head>
+<body>
+<div id="app">
+  <header id="toolbar">
+    <div class="brand">PDO Viewer</div>
+    <button id="btnOpen" class="primary">打开 .pdo</button>
+    <input type="file" id="fileInput" accept=".pdo" hidden>
+    <div id="fileName" class="filename">未打开文件</div>
+    <div class="spacer"></div>
+    <button id="btnReset" title="重置视角">重置视角</button>
+    <label class="chk"><input type="checkbox" id="chkFolds" checked> 显示折线</label>
+    <label class="chk"><input type="checkbox" id="chkEdges" checked> 显示边线</label>
+  </header>
+
+  <main id="views">
+    <section id="view3d" class="pane">
+      <div class="pane-title">3D 模型</div>
+      <div id="view3dCanvas" class="canvas-wrap"></div>
+      <div id="info3d" class="info-overlay">拖动旋转 · 滚轮缩放</div>
+    </section>
+    <section id="view2d" class="pane">
+      <div class="pane-title">2D 展开图</div>
+      <div id="view2dCanvas" class="canvas-wrap"></div>
+      <div id="info2d" class="info-overlay">悬停切割边 → 显示配对连线</div>
+    </section>
+  </main>
+
+  <div id="dropOverlay" class="drop-overlay">松开以打开 .pdo 文件</div>
+</div>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
