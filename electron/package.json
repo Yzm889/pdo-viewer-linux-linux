@@ -1,7 +1,7 @@
 {
   "name": "pdo-viewer-linux",
   "productName": "PDO Viewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Open-source Pepakura .pdo viewer for Linux",
   "main": "main.cjs",
   "private": true

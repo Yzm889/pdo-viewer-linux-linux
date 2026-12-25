@@ -145,9 +145,14 @@ export class PatternView {
         const a2 = get(f2, e.v1), b2 = get(f2, e.v2);
 
         if (a1 && b1) {
+          let kind = 'cut';
+          if (e.b1 !== 0) {
+            // b1=1 折线：用两侧面法线叉积判断山/谷
+            kind = this._foldKind(p, e);
+          }
           this.segs.push({
             x1: a1[0], y1: a1[1], x2: b1[0], y2: b1[1],
-            kind: e.b1 === 0 ? 'cut' : 'fold',
+            kind,
           });
         }
         // 切线：两侧分离 → 另一段也要画
@@ -209,31 +214,91 @@ export class PatternView {
     });
   }
 
+
+  /** 山折/谷折判断：s = dot(cross(n1, n2), (p2 - p1))，s>0 -> valley，s<0 -> mountain */
+  _foldKind(part, e) {
+    const f1 = part.faces[e.f1], f2 = part.faces[e.f2];
+    if (!f1 || !f2) return 'fold';
+    const n1 = f1.n, n2 = f2.n;
+    const a = part.A[e.v1], b = part.A[e.v2];
+    if (!a || !b) return 'fold';
+    // 先判二面角：夹角 <= 5° 视为共面（不需要折），不区分山/谷
+    const dot = Math.max(-1, Math.min(1, n1[0]*n2[0] + n1[1]*n2[1] + n1[2]*n2[2]));
+    const ang = Math.acos(dot) * 180 / Math.PI;
+    if (ang <= 5.0) return 'flat';
+    // 再用叉积符号判断山折/谷折
+    const cx = n1[1]*n2[2] - n1[2]*n2[1];
+    const cy = n1[2]*n2[0] - n1[0]*n2[2];
+    const cz = n1[0]*n2[1] - n1[1]*n2[0];
+    const dx = b[0]-a[0], dy = b[1]-a[1], dz = b[2]-a[2];
+    const s = cx*dx + cy*dy + cz*dz;
+    return s > 0 ? 'valley' : 'mountain';
+  }
+
   _renderEdges() {
     this.gEdges.innerHTML = '';
-    const cutParts = [], foldParts = [];
+    this._layers = {};   // kind -> <path>
+    const buckets = { cut: [], valley: [], mountain: [], flat: [] };
     for (const s of this.segs) {
       const d = `M${s.x1.toFixed(2)},${s.y1.toFixed(2)}L${s.x2.toFixed(2)},${s.y2.toFixed(2)}`;
-      if (s.kind === 'fold') foldParts.push(d); else cutParts.push(d);
+      (buckets[s.kind] || buckets.cut).push(d);
     }
-    // 折线（红虚线）在下层
-    if (foldParts.length) {
+
+    // 先画不显眼的：共面接缝（淡灰细虚线）
+    if (buckets.flat.length) {
       const p = document.createElementNS(SVGNS, 'path');
-      p.setAttribute('d', foldParts.join(''));
+      p.setAttribute('d', buckets.flat.join(''));
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', '#6a6a6a');
+      p.setAttribute('stroke-width', '0.35');
+      p.setAttribute('stroke-dasharray', '1.5 2');
+      this.gEdges.appendChild(p);
+      this._layers.flat = p;
+    }
+
+    // 谷折（蓝色虚线）
+    if (buckets.valley.length) {
+      const p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('d', buckets.valley.join(''));
+      p.setAttribute('fill', 'none');
+      p.setAttribute('stroke', '#4a86e8');
+      p.setAttribute('stroke-width', '0.8');
+      p.setAttribute('stroke-dasharray', '3 1.5');
+      this.gEdges.appendChild(p);
+      this._layers.valley = p;
+    }
+
+    // 山折（红色虚线）
+    if (buckets.mountain.length) {
+      const p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('d', buckets.mountain.join(''));
       p.setAttribute('fill', 'none');
       p.setAttribute('stroke', '#e05050');
-      p.setAttribute('stroke-width', '0.6');
-      p.setAttribute('stroke-dasharray', '2 1.5');
+      p.setAttribute('stroke-width', '0.8');
+      p.setAttribute('stroke-dasharray', '3 1.5');
       this.gEdges.appendChild(p);
+      this._layers.mountain = p;
     }
+
     // 切线（白色实线）在上层
-    if (cutParts.length) {
+    if (buckets.cut.length) {
       const p = document.createElementNS(SVGNS, 'path');
-      p.setAttribute('d', cutParts.join(''));
+      p.setAttribute('d', buckets.cut.join(''));
       p.setAttribute('fill', 'none');
       p.setAttribute('stroke', '#d8d8d8');
       p.setAttribute('stroke-width', '1');
       this.gEdges.appendChild(p);
+      this._layers.cut = p;
+    }
+  }
+
+  /** 图层显示开关：kind ∈ cut/valley/mountain/flat，或传 null 控制全部 */
+  setLayerVisible(kind, visible) {
+    if (!this._layers) return;
+    const kinds = kind === null ? Object.keys(this._layers) : [kind];
+    for (const k of kinds) {
+      const el = this._layers[k];
+      if (el) el.style.display = visible ? '' : 'none';
     }
   }
 

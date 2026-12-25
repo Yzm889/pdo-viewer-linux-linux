@@ -61,6 +61,7 @@ function openBuffer(buf, name) {
     info2d.textContent = `${nv} 顶点 · ${nf} 面 · ${np} 处对接边`;
 
     info3d.textContent = '拖动旋转 · 滚轮缩放';
+    applyLayerToggles();
   } catch (e) {
     console.error(e);
     alert('无法解析该 PDO 文件：\n' + e.message);
@@ -183,6 +184,21 @@ if (window.pdoDesktop) {
     if (p) await openByPath(p);
   });
 }
+
+// ---- 图层开关 ----
+function applyLayerToggles() {
+  if (!pattern) return;
+  // 共面接缝默认不显示（不需要折），由「显示边线」控制
+  pattern.setLayerVisible('flat', false);
+  // 切线由「显示边线」控制
+  pattern.setLayerVisible('cut', chkEdges.checked);
+  // 山折/谷折由「显示折线」控制
+  const foldsOn = chkFolds.checked;
+  pattern.setLayerVisible('valley', foldsOn);
+  pattern.setLayerVisible('mountain', foldsOn);
+}
+chkFolds.addEventListener('change', applyLayerToggles);
+chkEdges.addEventListener('change', applyLayerToggles);
 
 // ---- 重置视角 ----
 btnReset.addEventListener('click', () => {
