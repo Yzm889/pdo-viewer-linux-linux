@@ -37,6 +37,29 @@ python3 -m http.server 8901
 
 也可以用 URL 参数直接加载：`http://127.0.0.1:8901/?file=1.pdo`
 
+## 桌面版（Electron）
+
+也可以用 Electron 当作 Linux 桌面应用运行（窗口 + 系统文件对话框 + 命令行打开 .pdo）：
+
+```bash
+# 1) 下载 Electron 运行时（只需一次，约 106MB）
+mkdir -p electron/dist
+curl -L -o /tmp/electron.zip https://cdn.npmmirror.com/binaries/electron/v33.4.0/electron-v33.4.0-linux-x64.zip
+unzip -q /tmp/electron.zip -d electron/dist/
+
+# 2) 启动
+./run-electron.sh              # 打开空白窗口
+./run-electron.sh 模型.pdo      # 直接打开某个 pdo
+```
+
+桌面上已放了一个 `PDO Viewer.desktop` 图标。
+
+### 环境要点
+
+- 本机环境里 `ELECTRON_RUN_AS_NODE=1` 会被继承，导致 electron 当 node 跑而报 `Cannot find module 'electron'`。
+  `run-electron.sh` 已经 `unset ELECTRON_RUN_AS_NODE`。
+- Electron 主进程用 CommonJS（`.cjs`），因为前端 `package.json` 设了 `"type": "module"`。
+
 ## 技术栈
 
 - 纯前端（无构建）：ES modules + **three.js**（3D）+ **SVG**（2D）+ 原生 JS
