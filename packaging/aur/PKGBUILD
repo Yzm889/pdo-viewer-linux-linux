@@ -1,0 +1,54 @@
+# Maintainer: Yzm889 <yzm@users.noreply.github.com>
+pkgname=pdo-viewer-linux-bin
+_pkgbase=pdo-viewer-linux
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Open-source Pepakura PDO viewer for Linux (3D model + 2D pattern, Electron)"
+arch=('x86_64')
+url="https://github.com/Yzm889/${_pkgbase}-linux"
+license=('MIT')
+depends=('gtk3' 'nss' 'alsa-lib' 'libxss' 'libxtst' 'at-spi2-core' 'libcups' 'libdrm' 'mesa' 'expat' 'libxcomposite' 'libxdamage' 'libxrandr' 'pango' 'cairo' 'libxkbcommon')
+provides=('pdo-viewer-linux')
+conflicts=('pdo-viewer-linux')
+options=('!strip' '!debug')
+
+source=("${_pkgbase}-${pkgver}-linux-x64.tar.zst::https://github.com/Yzm889/${_pkgbase}-linux/releases/download/v${pkgver}/${_pkgbase}-${pkgver}-linux-x64.tar.zst")
+sha256sums=('439e66d98b75226283771368c8508bcd6eb1943a1a94e56c65fc48589ebd7ab0')
+
+package() {
+  # 便携包解包到 /opt
+  install -d "$pkgdir/opt"
+  cp -r "${srcdir}/pdo-viewer" "$pkgdir/opt/pdo-viewer"
+  # 去掉中文文件名的便携说明（避免非 UTF-8 tar 路径警告；说明见 README）
+  rm -f "$pkgdir/opt/pdo-viewer/使用说明.txt"
+
+  # 命令行入口（真实脚本，不是 symlink，保证启动器能定位同目录的 electron）
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/pdo-viewer" <<'EOF'
+#!/usr/bin/env bash
+exec /opt/pdo-viewer/PDO-Viewer "$@"
+EOF
+  chmod 755 "$pkgdir/usr/bin/pdo-viewer"
+
+  # 桌面入口
+  install -d "$pkgdir/usr/share/applications"
+  cat > "$pkgdir/usr/share/applications/pdo-viewer.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=PDO Viewer
+Name[zh_CN]=PDO Viewer（纸艺大师开源版）
+Comment=Open-source Pepakura .pdo viewer for Linux
+Exec=/usr/bin/pdo-viewer %f
+Icon=application-x-executable
+Terminal=false
+Categories=Graphics;3DGraphics;
+MimeType=application/x-pdo;
+EOF
+
+  # 让 Electron 运行时、启动器可执行
+  chmod +x "$pkgdir/opt/pdo-viewer/PDO-Viewer" "$pkgdir/opt/pdo-viewer/install.sh"
+  chmod +x "$pkgdir/opt/pdo-viewer/electron/dist/electron"
+
+  # 许可证
+  install -Dm644 "$pkgdir/opt/pdo-viewer/LICENSE" "$pkgdir/usr/share/licenses/${pkgname}/LICENSE"
+}
