@@ -11,7 +11,9 @@ contextBridge.exposeInMainWorld('pdoDesktop', {
     if (r.error) return r;
     return { name: r.name, data: r.data };
   },
-  // 主进程推送「打开某个 pdo」（命令行/文件关联）
+  // 取启动时要打开的文件（命令行传入）—— 渲染进程启动后主动拉取
+  getStartupFile: () => ipcRenderer.invoke('get-startup-file'),
+  // 主进程推送「打开某个 pdo」（文件关联）
   onOpenPdo: (cb) => ipcRenderer.on('open-pdo', (_e, p) => cb(p)),
   // 菜单「打开」
   onMenuOpen: (cb) => ipcRenderer.on('menu-open', () => cb()),

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# PDO Viewer 启动器（随包附带 Electron 运行时）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+unset ELECTRON_RUN_AS_NODE
+ARGS=()
+[ -n "$1" ] && [ -f "$1" ] && ARGS+=("$1")
+exec "$DIR/electron/dist/electron" "$DIR/electron" --no-sandbox "${ARGS[@]}"

@@ -31,7 +31,12 @@ export class PatternView {
     // 数据
     this.segs = [];      // {x1,y1,x2,y2, kind, face}
     this.pairs = [];     // {seg1:[a,b], seg2:[a,b], face1, face2, v1, v2}
+    this.foldSegs = [];  // 折线命中区（load 后填充）
+    this.pieces = [];    // 纸片
     this.hoverPair = null;
+    this.hoverFold = null;
+    this._pieceHL = null;
+    this._layers = {};
 
     this._bindEvents();
     if (typeof ResizeObserver !== 'undefined') {

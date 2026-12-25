@@ -27,15 +27,18 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-// 打开命令行传入的 .pdo 文件
+// 命令行传入的 .pdo 文件（渲染进程启动后主动来取）
+let startupFile = null;
 function openFromArgv(argv) {
   const file = argv.find(a => a.toLowerCase().endsWith('.pdo') && fs.existsSync(a));
-  if (!file) return;
-  if (!win) return;
-  win.webContents.once('did-finish-load', () => {
-    win.webContents.send('open-pdo', file);
-  });
+  if (file) startupFile = file;
 }
+// 渲染进程启动后调用：取待打开的启动文件（取一次就清掉）
+ipcMain.handle('get-startup-file', async () => {
+  const f = startupFile;
+  startupFile = null;
+  return f;
+});
 
 // IPC：选文件
 ipcMain.handle('dialog-open-pdo', async () => {

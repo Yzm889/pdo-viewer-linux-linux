@@ -197,6 +197,8 @@ if (qs.get('file')) openFromUrl(qs.get('file'));
 
 // ---- Electron 集成 ----
 if (window.pdoDesktop) {
+  // 启动时如果有命令行传入的 .pdo，主动拉取并打开（避免事件早于监听）
+  window.pdoDesktop.getStartupFile?.().then((p) => { if (p) openByPath(p); }).catch(() => {});
   window.pdoDesktop.onOpenPdo((p) => openByPath(p));
   window.pdoDesktop.onMenuOpen(async () => {
     const p = await window.pdoDesktop.chooseFile();
