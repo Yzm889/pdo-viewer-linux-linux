@@ -161,9 +161,9 @@ export class Viewer3D {
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z) || 1;
 
-    // 把模型移到原点
+    // 把模型移到原点（先 reset 再减，避免多次调用 _frame 时累积偏移）
     for (const m of this.meshes) {
-      m.position.sub(center);
+      m.position.set(0, 0, 0).sub(center);
     }
 
     this.controls.target.set(0, 0, 0);

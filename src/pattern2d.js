@@ -90,6 +90,8 @@ export class PatternView {
       this.ty = my + wy * this.scale;
       this._applyView();
       this._hover(mx, my);
+      // 缩放后如果还在悬停某条边，重画连线（屏幕坐标需要更新）
+      if (this.hoverPair) this._drawHover(this.hoverPair);
     }, { passive: false });
   }
 
