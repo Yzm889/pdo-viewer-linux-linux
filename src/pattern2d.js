@@ -109,6 +109,7 @@ export class PatternView {
     this.geom = geom;
     this.segs = [];
     this.pairs = [];
+    this.foldSegs = [];  // 折线（山/谷）命中区：{x1,y1,x2,y2, kind, face1, face2, v1, v2, part}
     this.pieces = [];   // [{part, f2, faces:[fi], outline:[[x,y],...]}]
 
     // 纸片偏移：faces 的 f2 是纸片下标，meta.pieces[f2].rect 给出该纸片在纸面上的左上角
@@ -156,6 +157,13 @@ export class PatternView {
             x1: a1[0], y1: a1[1], x2: b1[0], y2: b1[1],
             kind,
           });
+          if (kind === 'valley' || kind === 'mountain') {
+            this.foldSegs.push({
+              x1: a1[0], y1: a1[1], x2: b1[0], y2: b1[1],
+              kind, face1: e.f1, face2: e.f2,
+              v1: e.v1, v2: e.v2, part: pi,
+            });
+          }
         }
         // 切线：两侧分离 → 另一段也要画
         if (e.b1 === 0 && a2 && b2) {
@@ -364,27 +372,66 @@ export class PatternView {
   /** 悬停检测：鼠标屏幕坐标 (mx,my) */
   _hover(mx, my) {
     const [wx, wy] = this.screenToWorld(mx, my);
-    let best = null, bestD = Infinity;
     const thr = 12 / this.scale;
 
+    // 先检测折线（山/谷）——优先于切线配对，因为折线也可能离切线很近
+    let folder = null, foldD = Infinity;
+    for (const f of this.foldSegs) {
+      const d = distPointSeg(wx, wy, [f.x1, f.y1], [f.x2, f.y2]);
+      if (d < foldD) { foldD = d; folder = f; }
+    }
+    // 再检测切线配对
+    let best = null, bestD = Infinity;
     for (const p of this.pairs) {
       for (const seg of [p.seg1, p.seg2]) {
         const d = distPointSeg(wx, wy, seg[0], seg[1]);
         if (d < bestD) { bestD = d; best = { p, seg }; }
       }
     }
+
+    // 折线优先（距离更近才用）
+    if (folder && foldD <= thr && foldD <= bestD) {
+      if (this.hoverFold === folder) return;
+      this.hoverFold = folder;
+      // 清除切线配对高亮
+      this.hoverPair = null;
+      this.gHL.innerHTML = '';
+      this.gLink.innerHTML = '';
+      this._drawFoldHover(folder);
+      if (this.onPairHover) this.onPairHover(null);   // 让 app 清掉切线联动
+      if (this.onFoldHover) this.onFoldHover(folder);
+      return;
+    }
+
+    // 否则走原来的切线配对逻辑
     if (!best || bestD > thr) {
-      if (this.hoverPair) {
+      if (this.hoverPair || this.hoverFold) {
         this.hoverPair = null;
+        this.hoverFold = null;
         this.gHL.innerHTML = '';
         this.gLink.innerHTML = '';
         if (this.onPairHover) this.onPairHover(null);
+        if (this.onFoldHover) this.onFoldHover(null);
       }
       return;
     }
     if (this.hoverPair === best.p) return;
     this.hoverPair = best.p;
+    this.hoverFold = null;
     this._drawHover(best.p);
+  }
+
+  /** 折线悬停：高亮这条折线（世界坐标，用 gHL） */
+  _drawFoldHover(f) {
+    this.gHL.innerHTML = '';
+    this.gLink.innerHTML = '';
+    const l = document.createElementNS(SVGNS, 'line');
+    l.setAttribute('x1', f.x1); l.setAttribute('y1', f.y1);
+    l.setAttribute('x2', f.x2); l.setAttribute('y2', f.y2);
+    l.setAttribute('stroke', '#ffe04a');
+    l.setAttribute('stroke-width', '3');
+    l.setAttribute('vector-effect', 'non-scaling-stroke');
+    this.gHL.appendChild(l);
   }
 
   _drawHover(p) {

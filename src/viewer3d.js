@@ -180,6 +180,50 @@ export class Viewer3D {
 
   /** 高亮单个面（partIndex, faceIndex）—— 用在 2D 悬停三联 */
 
+
+  /** 折线悬停：两级高亮 —— 折线本身（亮黄）+ 两侧面（暗橙），亮度不同便于区分 */
+  highlightFold(partIndex, v1, v2, face1, face2) {
+    this.clearHighlight();
+    this.clearEdgeHighlight();
+    const mesh = this.meshes[partIndex];
+    if (!mesh) return;
+    // 两侧面：亮度稍暗的橙色
+    this.highlightFaces(partIndex, [face1, face2], { r: 0.75, g: 0.28, b: 0.10 });
+    // 折线本身：亮黄粗线 + 端点球
+    this._drawFoldEdge(partIndex, v1, v2);
+  }
+
+  _drawFoldEdge(partIndex, v1, v2) {
+    const geomPart = this._partsData?.[partIndex] || this._geomPart;
+    if (!geomPart) return;
+    const A = geomPart.A;
+    if (v1 == null || v2 == null || !A[v1] || !A[v2]) return;
+    const p1 = new THREE.Vector3(...A[v1]);
+    const p2 = new THREE.Vector3(...A[v2]);
+    const mesh = this.meshes[partIndex];
+    const off = mesh ? mesh.position : new THREE.Vector3();
+
+    const dir = new THREE.Vector3().subVectors(p2, p1);
+    const len = dir.length();
+    if (len < 1e-6) return;
+    const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+    const cylGeo = new THREE.CylinderGeometry(len * 0.025, len * 0.025, len, 8);
+    const cylMat = new THREE.MeshBasicMaterial({ color: 0xffe04a, depthTest: false });
+    const cyl = new THREE.Mesh(cylGeo, cylMat);
+    cyl.position.copy(mid).add(off);
+    cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    cyl.renderOrder = 1000;
+    this.scene.add(cyl);
+
+    const sphGeo = new THREE.SphereGeometry(len * 0.06, 12, 12);
+    const sphMat = new THREE.MeshBasicMaterial({ color: 0xff8a3d, depthTest: false });
+    const s1 = new THREE.Mesh(sphGeo, sphMat); s1.position.copy(p1).add(off); s1.renderOrder = 1001;
+    const s2 = new THREE.Mesh(sphGeo, sphMat); s2.position.copy(p2).add(off); s2.renderOrder = 1001;
+    this.scene.add(s1); this.scene.add(s2);
+
+    this._edgeHighlight = [cyl, s1, s2];
+  }
+
   /** 高亮一条 3D 边（v1-v2），画粗线 + 端点小球，方便在 3D 里看清位置 */
   highlightEdge(partIndex, v1, v2) {
     this.clearEdgeHighlight();
@@ -254,7 +298,7 @@ export class Viewer3D {
   }
 
   /** 高亮一组面（同一个部件内），传 [faceIndex, ...] */
-  highlightFaces(partIndex, faceIndexes) {
+  highlightFaces(partIndex, faceIndexes, color) {
     this.clearHighlight();
     const mesh = this.meshes[partIndex];
     if (!mesh || !faceIndexes.length) return;
@@ -264,7 +308,9 @@ export class Viewer3D {
 
     // 用 THREE.Color 转换（sRGB 输入 → 线性工作空间），与 material.color 的语义一致
     const baseCol = new THREE.Color(0xb8b0a4);
-    const hlCol = new THREE.Color(0xffd633);
+    const hlCol = color
+      ? new THREE.Color(color.r, color.g, color.b)
+      : new THREE.Color(0xffd633);
     const colors = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
       colors[i*3] = baseCol.r; colors[i*3+1] = baseCol.g; colors[i*3+2] = baseCol.b;

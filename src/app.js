@@ -121,6 +121,20 @@ function findPartOfFace(faceIdx) {
 
 
 
+
+// ---- 折线（山/谷）悬停：两级高亮（折线亮黄 + 两侧面暗橙） ----
+pattern.onFoldHover = (f) => {
+  if (!f) {
+    viewer.clearHighlight();
+    viewer.clearEdgeHighlight();
+    info2d.textContent = '悬停切割边 → 显示配对连线';
+    return;
+  }
+  const kindName = f.kind === 'mountain' ? '山折' : (f.kind === 'valley' ? '谷折' : '折线');
+  info2d.textContent = `${kindName} · 面 ${f.face1} ↔ 面 ${f.face2}`;
+  viewer.highlightFold(f.part, f.v1, f.v2, f.face1, f.face2);
+};
+
 // ---- 点击联动：2D 点纸片 ↔ 3D 点面 ----
 pattern.onPieceClick = (piece) => {
   if (!piece) {
