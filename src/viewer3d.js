@@ -286,11 +286,12 @@ export class Viewer3D {
     const hit = hits[0];
     const mesh = hit.object;
     const partIndex = mesh.userData.partIndex;
-    const triIndex = hit.faceIndex;
-    // 把三角形索引反查到原始面索引（faceRanges 按 part 排序后再二分/线性）
+    const triIndex = hit.faceIndex;   // 三角形序号（不是 index buffer 下标）
+    // faceRanges.start 是 index buffer 下标（= 三角形序号 × 3）
+    const idxPos = triIndex * 3;
     let faceIndex = -1;
     for (const r of this.faceRanges) {
-      if (r.part === partIndex && triIndex >= r.start && triIndex < r.start + r.count) {
+      if (r.part === partIndex && idxPos >= r.start && idxPos < r.start + r.count) {
         faceIndex = r.face; break;
       }
     }
