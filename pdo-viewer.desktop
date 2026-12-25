@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PDO Viewer
+Name[zh_CN]=PDO Viewer（纸艺大师开源版）
+Comment=Open-source Pepakura .pdo viewer for Linux
+Exec=/home/yzm/pdo-viewer-linux/run-electron.sh %f
+Icon=application-x-executable
+Terminal=false
+Categories=Graphics;3DGraphics;
+MimeType=application/x-pdo;

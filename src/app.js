@@ -22,7 +22,14 @@ const pattern = new PatternView(view2dCanvas);
 let currentGeom = null;
 
 // ---- 打开文件 ----
-btnOpen.addEventListener('click', () => fileInput.click());
+btnOpen.addEventListener('click', async () => {
+  if (window.pdoDesktop) {
+    const p = await window.pdoDesktop.chooseFile();
+    if (p) await openByPath(p);
+  } else {
+    fileInput.click();
+  }
+});
 fileInput.addEventListener('change', async () => {
   if (fileInput.files.length) await openFile(fileInput.files[0]);
 });
@@ -30,10 +37,20 @@ fileInput.addEventListener('change', async () => {
 async function openFile(file) {
   try {
     const buf = await file.arrayBuffer();
+    openBuffer(buf, file.name);
+  } catch (e) {
+    console.error(e);
+    alert('无法解析该 PDO 文件：\n' + e.message);
+  }
+}
+
+/** 用 ArrayBuffer + 文件名打开（浏览器和 Electron 共用） */
+function openBuffer(buf, name) {
+  try {
     const geom = parsePdoBuffer(buf);
-    geom.fileName = file.name;
+    geom.fileName = name;
     currentGeom = geom;
-    fileNameEl.textContent = `${file.name}  ·  ${geom.parts.length} 部件`;
+    fileNameEl.textContent = `${name}  ·  ${geom.parts.length} 部件`;
 
     viewer.load(geom);
     pattern.load(geom);
@@ -43,12 +60,21 @@ async function openFile(file) {
     const np = pattern.pairs.length;
     info2d.textContent = `${nv} 顶点 · ${nf} 面 · ${np} 处对接边`;
 
-    // 重置状态
     info3d.textContent = '拖动旋转 · 滚轮缩放';
   } catch (e) {
     console.error(e);
     alert('无法解析该 PDO 文件：\n' + e.message);
   }
+}
+
+/** 通过 Electron 路径打开 */
+async function openByPath(filePath) {
+  if (!window.pdoDesktop) return;
+  const r = await window.pdoDesktop.readFile(filePath);
+  if (r.error) { alert('读文件失败：' + r.error); return; }
+  // data 是 Node Buffer（Uint8Array 子类）
+  const ab = r.data.buffer.slice(r.data.byteOffset, r.data.byteOffset + r.data.byteLength);
+  openBuffer(ab, r.name);
 }
 
 // ---- 拖放 ----
@@ -148,6 +174,15 @@ async function openFromUrl(url) {
 }
 const qs = new URLSearchParams(location.search);
 if (qs.get('file')) openFromUrl(qs.get('file'));
+
+// ---- Electron 集成 ----
+if (window.pdoDesktop) {
+  window.pdoDesktop.onOpenPdo((p) => openByPath(p));
+  window.pdoDesktop.onMenuOpen(async () => {
+    const p = await window.pdoDesktop.chooseFile();
+    if (p) await openByPath(p);
+  });
+}
 
 // ---- 重置视角 ----
 btnReset.addEventListener('click', () => {
